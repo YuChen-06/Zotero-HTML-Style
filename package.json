@@ -34,7 +34,7 @@
     "postinstall": "node patch-scaffold-notifier.mjs"
   },
   "dependencies": {
-    "zotero-plugin-toolkit": "^5.1.0-beta.4"
+    "zotero-plugin-toolkit": "6.0.0"
   },
   "devDependencies": {
     "@types/chai": "^5.2.2",
