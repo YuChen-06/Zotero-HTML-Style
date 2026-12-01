@@ -45,12 +45,12 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 
 ## Step 5: Test Preferences
 
-1. Go to Tools → Add-ons
-2. Find "Zotero Theme Switcher" and click "Options" or "Preferences"
-3. Verify the preferences panel loads
-4. Test changing the default theme
-5. Test changing the click behavior (menu vs cycle)
-6. Test adding custom CSS variables
+1. Open Zotero Settings (on Linux and Windows: Edit → Settings; on macOS: Zotero → Settings).
+2. Select "Zotero Theme Switcher" in the Settings sidebar.
+3. Verify the theme selector, toolbar controls, and JSON controls are labeled.
+4. Enter custom CSS variables in the JSON field and click Save.
+5. Confirm the variables update an already-open HTML reader tab.
+6. Click Reset to default and verify the overrides are removed from the open tab.
 
 ## Step 6: Check Debug Output
 
@@ -69,8 +69,8 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 ## Step 7: Test Hot Reload
 
 1. Open multiple HTML attachments in the Reader
-2. Change the theme in preferences
-3. Verify all open Readers update automatically
+2. Save a change to the custom CSS variables in Settings.
+3. Verify the custom variables update in all open HTML readers.
 
 ## Step 8: Test Cleanup
 

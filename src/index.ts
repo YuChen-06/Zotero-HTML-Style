@@ -34,20 +34,8 @@ export function getThemeSwitcherCore(): ThemeSwitcherCore {
   return coreSingleton;
 }
 
-if (!zoteroGlobal[pkg.config.addonInstance]) {
-  _globalThis.addon = new Addon();
-  Zotero[pkg.config.addonInstance] = addon;
-  (Zotero as any).__addonInstance__ = addon;
-}
-
-try {
-  const addonInstance = zoteroGlobal[pkg.config.addonInstance] as unknown as
-    | { api?: Record<string, unknown> }
-    | undefined;
-  if (addonInstance) {
-    if (!addonInstance.api) addonInstance.api = {};
-    addonInstance.api.getThemeSwitcherCore = getThemeSwitcherCore;
-  }
-} catch {
-  // ignore
-}
+// Always use hooks from this bundle, including after an upgrade or re-enable.
+const addonInstance = new Addon();
+addonInstance.api.getThemeSwitcherCore = getThemeSwitcherCore;
+_globalThis.addon = addonInstance;
+zoteroGlobal[pkg.config.addonInstance] = addonInstance;

@@ -1,3 +1,5 @@
+import { copyFile } from "node:fs/promises";
+import { join } from "node:path";
 import { defineConfig } from "zotero-plugin-scaffold";
 import pkg from "./package.json";
 
@@ -7,14 +9,26 @@ export default defineConfig({
   name: pkg.config.addonName,
   id: pkg.config.addonID,
   namespace: pkg.config.addonRef,
-  updateURL: `https://github.com/YuChen-06/Zotero-Theme-Switcher/releases/download/release/${
+  updateURL: `https://github.com/YuChen-06/Zotero-HTML-Style/releases/download/release/${
     pkg.version.includes("-") ? "update-beta.json" : "update.json"
   }`,
   xpiDownloadLink:
-    "https://github.com/YuChen-06/Zotero-Theme-Switcher/releases/download/v{{version}}/{{xpiName}}.xpi",
+    "https://github.com/YuChen-06/Zotero-HTML-Style/releases/download/v{{version}}/{{xpiName}}.xpi",
 
   build: {
     assets: ["addon/**/*.*"],
+    hooks: {
+      async "build:copyAssets"({ dist }) {
+        const addon = join(dist, "addon");
+        await Promise.all([
+          copyFile("LICENSE", join(addon, "LICENSE")),
+          copyFile(
+            "node_modules/zotero-plugin-toolkit/LICENSE",
+            join(addon, "LICENSE-zotero-plugin-toolkit"),
+          ),
+        ]);
+      },
+    },
     define: {
       ...pkg.config,
       author: pkg.author,
