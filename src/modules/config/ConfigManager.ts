@@ -21,13 +21,20 @@ import pkg from "../../../package.json";
 import { safeParseJSON, normalizeToStringMap } from "../utils/JsonUtils";
 import { CompositeDisposable, type Disposable } from "../utils/Disposable";
 import { createLogger } from "../utils/Logger";
-import { observePrefPrefix } from "../utils/PrefObserver";
+import { observePref } from "../utils/PrefObserver";
 import type { ThemeKey } from "../../themes";
 
 // --- Types (previously ConfigTypes.ts) ---
 
 export type PluginPrefsMap = _ZoteroTypes.Prefs["PluginPrefsMap"];
 export type PluginPrefKey = keyof PluginPrefsMap;
+const OBSERVED_KEYS = [
+  "defaultTheme",
+  "customVariablesJSON",
+  "clickBehavior",
+  "showToolbar",
+] as const satisfies readonly PluginPrefKey[];
+
 export type ClickBehavior = "menu" | "cycle";
 export type CustomCSSVariables = Record<string, string>;
 
@@ -87,45 +94,17 @@ export class ConfigManager implements Disposable {
 
   /** Start listening for pref changes. Call once after Zotero init. */
   public startObserve(): void {
-    const prefix = `${this.prefsPrefix}.`;
+    for (const key of OBSERVED_KEYS) {
+      this.disposables.add(
+        observePref(this.fullKey(key), () => this.enqueueChange(key, "prefs")),
+      );
+    }
 
-    const d = observePrefPrefix(prefix, (fullPrefKey) => {
-      const short = this.toShortKey(fullPrefKey);
-      if (!short) return;
-      this.enqueueChange(short, "prefs");
-    });
-
-    this.disposables.add(d);
-
-    // 启动时广播一次 init 事件，便于上层立即渲染 UI/注入样式
     this.emit({
-      changedKeys: [
-        "defaultTheme",
-        "customVariablesJSON",
-        "clickBehavior",
-        "showToolbar",
-      ],
+      changedKeys: [...OBSERVED_KEYS],
       settings: this.getSettings(),
       source: "init",
     });
-  }
-
-  private toShortKey(fullPrefKey: string): PluginPrefKey | null {
-    const prefix = `${this.prefsPrefix}.`;
-    if (!fullPrefKey.startsWith(prefix)) return null;
-    const maybeKey = fullPrefKey.slice(prefix.length) as string;
-
-    // 仅接受我们已声明的键名，避免监听到其他插件/系统 Pref 造成误触发
-    const keys: PluginPrefKey[] = [
-      "defaultTheme",
-      "customVariablesJSON",
-      "clickBehavior",
-      "showToolbar",
-    ];
-    if (keys.includes(maybeKey as PluginPrefKey)) {
-      return maybeKey as PluginPrefKey;
-    }
-    return null;
   }
 
   private enqueueChange(
@@ -137,10 +116,12 @@ export class ConfigManager implements Disposable {
     if (this.flushScheduled) return;
     this.flushScheduled = true;
 
-    queueMicrotask(() => {
+    // Promise jobs also work in Zotero’s plugin sandbox, unlike queueMicrotask.
+    void Promise.resolve().then(() => {
       this.flushScheduled = false;
       const changedKeys = Array.from(this.pendingChangedKeys);
       this.pendingChangedKeys.clear();
+      if (changedKeys.length === 0) return;
 
       const settings = this.getSettings();
       this.emit({ changedKeys, settings, source });
@@ -228,6 +209,7 @@ export class ConfigManager implements Disposable {
 
   public dispose(): void {
     this.disposables.dispose();
+    this.pendingChangedKeys.clear();
     this.onChange = null;
   }
 }
