@@ -1,89 +1,35 @@
 # Development Guide
 
-## Prerequisites
+## Build and check
 
-- Node.js >= 20 (recommended: 20 LTS or later)
-- npm
-
-## Setup
+CI uses Node.js 20. Install dependencies from the lockfile, then run the full check:
 
 ```bash
-npm install
+npm ci
+npm run ci
 ```
 
-This also runs `postinstall` which patches the scaffold's update notifier to avoid ETIMEDOUT errors in offline/CI environments.
+| Command              | Purpose                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| `npm run build`      | Build the XPI and check TypeScript types                        |
+| `npm run typecheck`  | Check TypeScript types without building                         |
+| `npm run test:unit`  | Run Mocha unit tests; Zotero is not required                    |
+| `npm run lint:check` | Run Prettier and ESLint checks                                  |
+| `npm run start`      | Open the scaffold development environment                       |
+| `npm run test`       | Run scaffold integration tests with a local Zotero installation |
 
-## Commands
+The build writes the add-on directory to `.scaffold/build/addon/` and the installable package to `.scaffold/build/zotero-theme-switcher.xpi`. The scaffold can regenerate tracked preference and localization types during the build. The build command disables the scaffold update notifier.
 
-| Command              | Purpose                                     | Exit Code |
-| -------------------- | ------------------------------------------- | --------- |
-| `npm run build`      | Build plugin + type check                   | 0         |
-| `npm run test:unit`  | Run unit tests (mocha)                      | 0         |
-| `npx tsc --noEmit`   | TypeScript type check only                  | 0         |
-| `npm run lint:check` | Check formatting (prettier) + lint (eslint) | varies    |
-| `npm run start`      | Dev mode (zotero-plugin serve)              | -         |
+## Review runtime changes
 
-## Build Output
+Use a dedicated Zotero profile and test the packaged XPI, not only a development reload. The [runtime testing guide](RUNTIME_TESTING.md) covers install, upgrade, HTML reader theme switching, preferences, and release checks. The [v0.2.2 release notes](https://github.com/YuChen-06/Zotero-HTML-Style/releases/tag/v0.2.2) record the tested runtime versions.
 
-- `.scaffold/build/addon/` — plugin directory
-- `.scaffold/build/zotero-theme-switcher.xpi` — installable XPI package
+The manifest declares Zotero 7.0 through 10.0.x. The compatibility range is not a claim that every version and platform has been tested. After changing Zotero-facing reader APIs or the manifest, rerun the runtime checklist and record exact versions.
 
-## Testing
+## Release notes
 
-### Unit Tests (no Zotero required)
+Before publishing, keep the manifest and tag versions, XPI, and update-feed version and hash in sync. Use the canonical `YuChen-06/Zotero-HTML-Style` GitHub path. The build copies the project license and the toolkit license into the package. Link the release notes from the README if the tested version or compatibility changes.
 
-```bash
-npm run test:unit
-```
+## Source export
 
-Runs mocha tests against pure modules (JsonUtils, themes, Disposable). No Zotero installation needed.
-
-### Integration Tests (requires Zotero)
-
-```bash
-npm run test
-```
-
-Uses `zotero-plugin test` which launches a Zotero instance. Requires Zotero to be installed locally.
-
-## Manual Installation
-
-1. Build: `npm run build`
-2. Open Zotero → Tools → Plugins → Gear icon → Install from file
-3. Select `.scaffold/build/zotero-theme-switcher.xpi`
-4. Restart Zotero if prompted
-5. Open any HTML page in the Reader — a theme button appears in the toolbar
-
-## Known Issues
-
-### Build exit code 1 (scaffold ETIMEDOUT)
-
-**Status**: Fixed via `cross-env NO_UPDATE_NOTIFIER=1` in the build script.
-
-The scaffold's `tiny-update-notifier` dependency makes an HTTP request to npm on every build. In offline/CI environments, this causes ETIMEDOUT which becomes an uncaught exception and triggers `process.exit(1)`, even though the build itself succeeds.
-
-**Fix applied**: The build script sets `NO_UPDATE_NOTIFIER=1` which skips the network check entirely. A `postinstall` script patches the scaffold's CLI to respect this env var.
-
-### ESLint flat config
-
-ESLint 9 requires a flat config file. The project has `eslint.config.js` which imports `@zotero-plugin/eslint-config`. There are ~67 pre-existing code style issues (mostly `mocha/no-mocha-arrows` in test files).
-
-### Zotero 9/10 Compatibility
-
-**Status**: Unverified. The plugin declares `strict_max_version: "8.*"` in manifest.json.
-
-The plugin uses `reader._iframeWindow` (private field) and `Zotero.Reader.registerEventListener` which may change in Zotero 9/10. No runtime testing has been performed against Zotero 9 or 10.
-
-## Soft Copyright Materials
-
-To regenerate the source code dump for software copyright applications:
-
-```bash
-node scripts/generate_source_dump.js
-```
-
-This generates `source_code_dump.txt` from all `src/**/*.ts` files. The output is gitignored.
-
-## Regenerating Typed Definitions
-
-The scaffold auto-generates `typings/prefs.d.ts` and `typings/i10n.d.ts` during build. These are tracked in git but can be regenerated by running `npm run build`.
+For software copyright materials, `node scripts/generate_source_dump.js` writes the TypeScript source export to the gitignored `source_code_dump.txt`.
