@@ -1,16 +1,14 @@
-# Zotero 9 Runtime Testing Guide
+# Zotero Theme Switcher Runtime Testing
 
 ## Overview
 
-This document describes how to test the Zotero Theme Switcher plugin on Zotero 9. The test build has `strict_max_version: "9.*"` to allow installation on Zotero 9.
-
-**Important**: This is a TEST-ONLY build. Do not distribute or publish until testing is complete.
+Use this checklist before raising the compatibility ceiling or publishing a new XPI. Test the packaged XPI rather than a live dev reload so that the manifest, bundled scripts, and upgrade path are exercised together. For Zotero 10, the [official compatibility guide](https://www.zotero.org/support/dev/zotero_10_for_developers) specifies `10.0.*` after validation.
 
 ## Prerequisites
 
-- Zotero 9.0.4 or later installed
-- A test Zotero profile (NOT your main library)
-- The test-only XPI file: `.scaffold/build/zotero-theme-switcher.xpi`
+- Zotero 10.0.x and a separate regression run on Zotero 9.0.x
+- Separate test profiles and data directories with no production library
+- A fresh XPI from `npm ci && npm run ci`: `.scaffold/build/zotero-theme-switcher.xpi`
 
 ## Step 1: Create a Test Profile
 
@@ -18,7 +16,7 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 2. Open a terminal/command prompt
 3. Run: `"C:\Program Files\Zotero\zotero.exe" -P`
 4. Click "Create Profile" and name it "ThemeSwitcherTest"
-5. Select the new profile and click "Start Zotero"
+5. Start Zotero and confirm it is using a disposable data directory before creating any fixture items.
 
 ## Step 2: Install the Test XPI
 
@@ -80,6 +78,17 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 4. Restart Zotero
 5. Verify no errors appear in debug output
 
+## Step 9: Test a Manual Upgrade
+
+1. Install the previous published XPI in a disposable Zotero 9 profile.
+2. Set a theme and a custom color, leaving Zotero open.
+3. Install the candidate XPI over the old one without uninstalling first.
+4. Verify that the existing choices carry over and that the settings pane still opens.
+5. Confirm that disabling and re-enabling the add-on reinitializes it without restarting Zotero.
+6. On Zotero 10, separately test installing the candidate over a copy of the previous profile, where the previous XPI may initially be marked incompatible.
+
+Checking an update feed URL is not the same as completing an in-app online update. Record those checks separately.
+
 ## Test Results Table
 
 | Test                 | Result | Notes |
@@ -100,8 +109,8 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 
 ### Plugin shows as "Incompatible"
 
-- Check that the XPI was built with `strict_max_version: "9.*"`
-- Verify the XPI file is the test-only build
+- Inspect the built XPI manifest and compare its `strict_max_version` with the actual Zotero version.
+- Verify that you selected the candidate XPI, not the previous release.
 
 ### Theme button doesn't appear
 
@@ -120,10 +129,9 @@ This document describes how to test the Zotero Theme Switcher plugin on Zotero 9
 - Check debug output for errors
 - Try disabling and re-enabling the plugin
 
-## Next Steps
+## Release Gate
 
-After testing is complete:
-
-1. If all tests pass: Update `strict_max_version` to `"9.*"` in the main branch
-2. If tests fail: Document the failures and create issues for fixing
-3. Create a GitHub Release with the tested XPI
+- Record the exact Zotero and OS versions and which checks ran.
+- Publish only the XPI that passed the runtime checks.
+- Keep the XPI version, tag, update feed range, and package hash in sync.
+- Verify that the published XPI and feed can be retrieved, and record whether the live update was completed in Zotero.

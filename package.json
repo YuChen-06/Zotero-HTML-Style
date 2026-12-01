@@ -1,7 +1,7 @@
 {
   "name": "theme-switcher",
   "type": "module",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Zotero Theme Switcher: 为阅读器中的 HTML 页面提供可切换的阅读主题（亮、暗、护眼黄、护眼绿）并支持全局自定义 CSS 变量",
   "config": {
     "addonName": "Zotero Theme Switcher",
