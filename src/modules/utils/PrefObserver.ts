@@ -19,39 +19,9 @@
 
 import { disposeFn, type Disposable } from "./Disposable";
 
-export type PrefChangeListener = (fullPrefKey: string) => void;
-
-// ponytail: Zotero 7 (firefox115) always has Zotero.Prefs.registerObserver.
-type ZoteroPrefsAPI = {
-  registerObserver: (
-    prefBranchOrPrefix: string,
-    callback: (fullKey: string) => void,
-    global?: boolean,
-  ) => unknown;
-  unregisterObserver?: (
-    prefBranchOrPrefix: string,
-    callback: (fullKey: string) => void,
-    global?: boolean,
-  ) => unknown;
-};
-
-/** Register a pref observer for a prefix. Returns a Disposable to unregister. */
-export function observePrefPrefix(
-  prefix: string,
-  listener: PrefChangeListener,
-): Disposable {
-  const z = Zotero as unknown as { Prefs: ZoteroPrefsAPI };
-  z.Prefs.registerObserver(prefix, listener, true);
-
-  if (typeof z.Prefs.unregisterObserver === "function") {
-    return disposeFn(() => {
-      try {
-        z.Prefs.unregisterObserver!(prefix, listener, true);
-      } catch {
-        /* best-effort */
-      }
-    });
-  }
-
-  return disposeFn(() => {});
+/** Zotero's observer API registers an exact key and returns a cleanup token. */
+export function observePref(key: string, listener: () => void): Disposable {
+  const prefs = Zotero.Prefs;
+  const token = prefs.registerObserver(key, listener, true);
+  return disposeFn(() => prefs.unregisterObserver(token));
 }

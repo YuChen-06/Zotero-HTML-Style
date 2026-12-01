@@ -38,6 +38,10 @@ export class StyleInjector {
 
   private readonly styleElementId: string;
   private readonly defaultMaxFrameDepth: number;
+  private readonly originalVariables = new WeakMap<
+    Document,
+    Map<string, { value: string; priority: string }>
+  >();
 
   public constructor(options?: {
     styleElementId?: string;
@@ -98,12 +102,28 @@ export class StyleInjector {
   ): void {
     const html = doc.documentElement as HTMLElement | null;
     if (!html) return;
-    for (const [k, v] of Object.entries(vars)) {
-      try {
-        html.style.setProperty(`--${k}`, v);
-      } catch {
-        /* best-effort */
+    const original = this.originalVariables.get(doc) ?? new Map();
+    this.originalVariables.set(doc, original);
+
+    const requested = new Map(
+      Object.entries(vars).map(([key, value]) => [`--${key}`, value]),
+    );
+    for (const [name, before] of original) {
+      if (requested.has(name)) continue;
+      if (before.value)
+        html.style.setProperty(name, before.value, before.priority);
+      else html.style.removeProperty(name);
+      original.delete(name);
+    }
+
+    for (const [name, value] of requested) {
+      if (!original.has(name)) {
+        original.set(name, {
+          value: html.style.getPropertyValue(name),
+          priority: html.style.getPropertyPriority(name),
+        });
       }
+      html.style.setProperty(name, value);
     }
   }
 
