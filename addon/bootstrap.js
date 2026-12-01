@@ -6,6 +6,7 @@
  */
 
 var chromeHandle;
+var addonInstance;
 
 function install(data, reason) {}
 
@@ -29,19 +30,31 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
   const ctx = { rootURI };
   ctx._globalThis = ctx;
 
-  Services.scriptloader.loadSubScript(
-    `${rootURI}/content/scripts/__addonRef__.js`,
-    ctx,
-  );
-  await Zotero.__addonInstance__.hooks.onStartup();
+  try {
+    Services.scriptloader.loadSubScript(
+      `${rootURI}content/scripts/__addonRef__.js`,
+      ctx,
+    );
+    addonInstance = Zotero.__addonInstance__;
+    await addonInstance.hooks.onStartup();
+    // Zotero automatically unregisters this pane during plugin shutdown.
+    await Zotero.PreferencePanes.register({
+      pluginID: id,
+      id: "__addonRef__-preferences",
+      src: "content/preferences.xhtml",
+    });
+  } catch (e) {
+    await cleanup();
+    throw e;
+  }
 }
 
 async function onMainWindowLoad({ window }, reason) {
-  await Zotero.__addonInstance__?.hooks.onMainWindowLoad(window);
+  await addonInstance?.hooks.onMainWindowLoad(window);
 }
 
 async function onMainWindowUnload({ window }, reason) {
-  await Zotero.__addonInstance__?.hooks.onMainWindowUnload(window);
+  await addonInstance?.hooks.onMainWindowUnload(window);
 }
 
 async function shutdown({ id, version, resourceURI, rootURI }, reason) {
@@ -49,11 +62,22 @@ async function shutdown({ id, version, resourceURI, rootURI }, reason) {
     return;
   }
 
-  await Zotero.__addonInstance__?.hooks.onShutdown();
+  await cleanup();
+}
 
-  if (chromeHandle) {
-    chromeHandle.destruct();
-    chromeHandle = null;
+async function cleanup() {
+  const instance = addonInstance;
+  addonInstance = null;
+  try {
+    await instance?.hooks.onShutdown();
+  } finally {
+    if (instance && Zotero.__addonInstance__ === instance) {
+      delete Zotero.__addonInstance__;
+    }
+    if (chromeHandle) {
+      chromeHandle.destruct();
+      chromeHandle = null;
+    }
   }
 }
 

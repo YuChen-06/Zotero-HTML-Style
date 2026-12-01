@@ -83,10 +83,10 @@ function onShutdown(): void {
   Zotero.debug("Theme Switcher: shutdown complete");
 }
 
-async function onPrefsEvent(type: string, data: { [key: string]: any }) {
-  if (type === "load" && data?.window) {
+function onPrefsEvent(type: string, data: { window: Window; root: Element }) {
+  if (type === "load" && data?.window && data.root) {
     try {
-      bindPrefsPanel(data.window as Window);
+      bindPrefsPanel(data.window, data.root);
     } catch (e) {
       Zotero.debug?.(`Theme Switcher prefs bind error: ${e}`);
     }

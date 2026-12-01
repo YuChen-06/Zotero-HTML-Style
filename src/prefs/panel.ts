@@ -1,5 +1,4 @@
 import { ConfigManager } from "../modules/config/ConfigManager";
-import { getById } from "../modules/utils/DomGuards";
 import {
   CompositeDisposable,
   disposeFn,
@@ -11,24 +10,22 @@ import type { ThemeKey } from "../themes";
 type ValueElement = HTMLElement & { value?: unknown };
 
 /** Bind the preferences panel. Idempotent — safe to call multiple times. */
-export function bindPrefsPanel(win: Window): Disposable {
-  const doc = win.document;
-  const root = doc.documentElement;
-  if (root?.getAttribute("data-ts-bound-prefs") === "1") {
+export function bindPrefsPanel(win: Window, root: Element): Disposable {
+  const marker = "data-ts-bound-prefs";
+  if (root.hasAttribute(marker)) {
     return { dispose() {} };
   }
-  root?.setAttribute("data-ts-bound-prefs", "1");
 
   const disposables = new CompositeDisposable();
   const cm = resolveConfigManager();
   const s = cm.getSettings();
 
-  const themeList = getById<ValueElement>(doc, "ts-default-theme");
-  const clickList = getById<ValueElement>(doc, "ts-click-behavior");
-  const toolbarCb = getById<HTMLInputElement>(doc, "ts-show-toolbar");
-  const jsonArea = getById<HTMLTextAreaElement>(doc, "ts-json");
-  const btnSave = getById<HTMLButtonElement>(doc, "ts-json-save");
-  const btnReset = getById<HTMLButtonElement>(doc, "ts-json-reset");
+  const themeList = root.querySelector<ValueElement>("#ts-default-theme");
+  const clickList = root.querySelector<ValueElement>("#ts-click-behavior");
+  const toolbarCb = root.querySelector<HTMLInputElement>("#ts-show-toolbar");
+  const jsonArea = root.querySelector<HTMLTextAreaElement>("#ts-json");
+  const btnSave = root.querySelector<HTMLButtonElement>("#ts-json-save");
+  const btnReset = root.querySelector<HTMLButtonElement>("#ts-json-reset");
 
   if (themeList) {
     try {
@@ -37,7 +34,6 @@ export function bindPrefsPanel(win: Window): Disposable {
       /* ignore */
     }
     bind(
-      doc,
       themeList,
       "command",
       () => {
@@ -61,7 +57,6 @@ export function bindPrefsPanel(win: Window): Disposable {
       /* ignore */
     }
     bind(
-      doc,
       clickList,
       "command",
       () => {
@@ -83,7 +78,6 @@ export function bindPrefsPanel(win: Window): Disposable {
       /* ignore */
     }
     bind(
-      doc,
       toolbarCb,
       "command",
       () => {
@@ -105,7 +99,6 @@ export function bindPrefsPanel(win: Window): Disposable {
 
   if (btnSave && jsonArea) {
     bind(
-      doc,
       btnSave,
       "command",
       () => {
@@ -140,7 +133,6 @@ export function bindPrefsPanel(win: Window): Disposable {
 
   if (btnReset && jsonArea) {
     bind(
-      doc,
       btnReset,
       "command",
       () => {
@@ -157,14 +149,15 @@ export function bindPrefsPanel(win: Window): Disposable {
   }
 
   const onUnload = () => disposables.dispose();
+  // Zotero dispatches unload on the preference fragment's top-level elements.
+  root.addEventListener("unload", onUnload, { once: true });
   win.addEventListener("unload", onUnload, { once: true });
+  root.setAttribute(marker, "1");
   disposables.add(
     disposeFn(() => {
-      try {
-        win.removeEventListener("unload", onUnload);
-      } catch {
-        /* best-effort */
-      }
+      root.removeEventListener("unload", onUnload);
+      win.removeEventListener("unload", onUnload);
+      root.removeAttribute(marker);
     }),
   );
 
@@ -191,7 +184,6 @@ function resolveConfigManager(): ConfigManager {
 }
 
 function bind(
-  doc: Document,
   el: Element,
   event: string,
   handler: () => void,
