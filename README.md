@@ -35,7 +35,7 @@ Zotero Reader 的 HTML 阅读配色插件，只作用于在 Zotero 阅读器中�
 
 ## 开发
 
-CI 使用 Node.js 20。使用仓库锁文件安装依赖并运行完整检查：
+CI 使用 Node.js 22。使用仓库锁文件安装依赖并运行完整检查：
 
 ```bash
 npm ci
@@ -79,7 +79,7 @@ Open **Settings → Zotero Theme Switcher** to choose a default theme, toggle th
 
 ### Build and test
 
-CI uses Node.js 20. Run `npm ci` and then `npm run ci`. The installable XPI is `.scaffold/build/zotero-theme-switcher.xpi`. See the [development guide](DEVELOPMENT.md) and [runtime testing guide](RUNTIME_TESTING.md).
+CI uses Node.js 22. Run `npm ci` and then `npm run ci`. The installable XPI is `.scaffold/build/zotero-theme-switcher.xpi`. See the [development guide](DEVELOPMENT.md) and [runtime testing guide](RUNTIME_TESTING.md).
 
 [Apache License 2.0](LICENSE). The XPI also includes the third-party toolkit license.
 

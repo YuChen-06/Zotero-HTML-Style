@@ -2,7 +2,7 @@
 
 ## Overview
 
-Use this checklist before raising the compatibility ceiling or publishing a new XPI. Test the packaged XPI rather than a live dev reload so that the manifest, bundled scripts, and upgrade path are exercised together. For Zotero 10, the [official compatibility guide](https://www.zotero.org/support/dev/zotero_10_for_developers) specifies `10.0.*` after validation.
+Use this checklist before raising the compatibility ceiling or publishing a new XPI. A passing CI build does not count as a Zotero runtime test. Test the packaged XPI rather than a live dev reload so that the manifest, bundled scripts, and upgrade path are exercised together. For Zotero 10, the [official compatibility guide](https://www.zotero.org/support/dev/zotero_10_for_developers) specifies `10.0.*` after validation.
 
 ## Prerequisites
 

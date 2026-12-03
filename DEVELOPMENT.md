@@ -2,7 +2,7 @@
 
 ## Build and check
 
-CI uses Node.js 20. Install dependencies from the lockfile, then run the full check:
+CI uses Node.js 22. Its build matrix covers Ubuntu 24.04 (x64), Windows Server 2025 (x64), and macOS 15 (arm64). Each job checks the built XPI, not a running Zotero instance. Install dependencies from the lockfile, then run the full check:
 
 ```bash
 npm ci
