@@ -54,6 +54,7 @@ export class ReaderController implements Disposable {
   >();
 
   private readonly onRenderToolbar: ReaderEventHandler;
+  private disposed = false;
 
   public constructor(options: ReaderControllerOptions) {
     this.configManager = options.configManager;
@@ -61,7 +62,8 @@ export class ReaderController implements Disposable {
     this.injectScope = options.injectScope ?? "documentAndSubFrames";
 
     this.onRenderToolbar = (event) => {
-      void this.handleRenderToolbar(event);
+      if (this.disposed) return;
+      this.runReaderTask("render toolbar", this.handleRenderToolbar(event));
     };
   }
 
@@ -77,16 +79,11 @@ export class ReaderController implements Disposable {
 
     this.disposables.add(
       disposeFn(() => {
-        const unregister = api.unregisterEventListener;
-        if (typeof unregister === "function") {
+        if (typeof api.unregisterEventListener === "function") {
           try {
-            unregister(
-              "renderToolbar",
-              this.onRenderToolbar,
-              pkg.config.addonID,
-            );
-          } catch {
-            // best-effort
+            api.unregisterEventListener("renderToolbar", this.onRenderToolbar);
+          } catch (error) {
+            this.reportReaderError("unregister toolbar listener", error);
           }
         }
       }),
@@ -117,7 +114,10 @@ export class ReaderController implements Disposable {
         // 关键：不能复用 renderToolbar 触发时的 settings 快照。
         // 用户可能已在设置面板中修改配置；此处必须获取最新 settings。
         const latest = this.configManager.getSettings();
-        void this.applyToReader(reader, latest, key);
+        this.runReaderTask(
+          "select theme",
+          this.applyToReader(reader, latest, key),
+        );
       },
       onCycleTheme: () => {
         const next = this.nextTheme(
@@ -125,7 +125,10 @@ export class ReaderController implements Disposable {
         );
         this.setThemeForReader(reader, next);
         const latest = this.configManager.getSettings();
-        void this.applyToReader(reader, latest, next);
+        this.runReaderTask(
+          "cycle theme",
+          this.applyToReader(reader, latest, next),
+        );
       },
     });
 
@@ -145,7 +148,7 @@ export class ReaderController implements Disposable {
         "clickBehavior",
       ].includes(String(k)),
     );
-    if (!needRefresh) return;
+    if (!needRefresh || this.disposed) return;
 
     this.log.debug(
       `Config changed (${ev.changedKeys.join(", ")}), hot refreshing...`,
@@ -153,7 +156,10 @@ export class ReaderController implements Disposable {
     this.registry.compact();
     this.registry.forEachAlive((reader) => {
       const theme = this.getOrInitThemeForReader(reader, settings);
-      void this.applyToReader(reader, settings, theme);
+      this.runReaderTask(
+        "refresh theme",
+        this.applyToReader(reader, settings, theme),
+      );
     });
   }
 
@@ -163,6 +169,7 @@ export class ReaderController implements Disposable {
     theme: ThemeKey,
   ): Promise<void> {
     const doc = await this.readerAdapter.waitForHTMLDocument(reader);
+    if (this.disposed) return;
     if (!doc) {
       this.log.debug("applyToReader: no HTML document found, skipping");
       return;
@@ -282,7 +289,21 @@ export class ReaderController implements Disposable {
     return (zh ? n.zh : n.en) || String(key);
   }
 
+  private reportReaderError(operation: string, error: unknown): void {
+    // Keep the operation and error class, without attachment URLs or contents.
+    const name = error instanceof Error ? error.name : "Unknown error";
+    this.log.error(`Could not ${operation}: ${name}`);
+  }
+
+  private runReaderTask(operation: string, task: Promise<void>): void {
+    void task.catch((error: unknown) =>
+      this.reportReaderError(operation, error),
+    );
+  }
+
   public dispose(): void {
+    this.disposed = true;
+    this.configManager.onChange = null;
     this.disposables.dispose();
   }
 }

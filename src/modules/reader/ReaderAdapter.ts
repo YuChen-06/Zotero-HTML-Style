@@ -31,7 +31,6 @@ export interface ZoteroReaderAPI {
   unregisterEventListener?: (
     type: ReaderEventType,
     handler: ReaderEventHandler,
-    pluginID: string,
   ) => void;
 }
 

@@ -38,8 +38,8 @@ export class UIRenderer {
   public render(options: UIRenderOptions): Disposable {
     const { doc, append } = options;
 
-    const existing = doc.getElementById(UIRenderer.BUTTON_ID);
-    if (existing && existing instanceof HTMLButtonElement) {
+    // The toolbar lives in Zotero’s window, not the add-on sandbox realm.
+    if (doc.getElementById(UIRenderer.BUTTON_ID)) {
       return { dispose() {} };
     }
 
